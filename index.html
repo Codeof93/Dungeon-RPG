@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronicles of the Abyss</title>
+<style>
+  :root {
+    --gold: #d4af37;
+    --dark-gold: #9a7d1a;
+    --blood: #8b0000;
+    --deep: #0a0a0f;
+    --panel: #12121e;
+    --panel2: #1a1a2e;
+    --border: #2a2a4a;
+    --text: #e8e0c8;
+    --muted: #8a8070;
+    --hp-red: #e74c3c;
+    --mp-blue: #3498db;
+    --xp-gold: #f39c12;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0f;
+    color: #e8e0c8;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 16px;
+    min-height: 100vh;
+  }
+
+  #title-screen {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, #1a0a2e 0%, #0a0a0f 70%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 1000; gap: 16px; padding: 20px;
+  }
+  #title-screen h1 {
+    font-size: clamp(1.8rem, 6vw, 3.5rem);
+    font-weight: bold; color: #d4af37;
+    text-shadow: 0 0 30px #d4af3766;
+    letter-spacing: 3px; text-align: center;
+    animation: flicker 4s infinite;
+  }
+  @keyframes flicker { 0%,96%,100%{opacity:1} 97%{opacity:.8} 99%{opacity:.9} }
+  #title-screen .subtitle {
+    font-style: italic; color: #8a8070; font-size: 1rem;
+    text-align: center; max-width: 400px; line-height: 1.6;
+  }
+  .flame-row { display:flex; gap:20px; }
+  .flame { font-size:2rem; animation: flamebob 1.2s ease-in-out infinite alternate; }
+  .flame:nth-child(2){animation-delay:.3s} .flame:nth-child(3){animation-delay:.6s}
+  @keyframes flamebob { from{transform:translateY(0)} to{transform:translateY(-8px)} }
+
+  .field-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .field-wrap label { color:#d4af37; font-size:.85rem; letter-spacing:2px; }
+  .field-wrap input {
+    background:#1a1a2e; border:1px solid #d4af37; color:#e8e0c8;
+    font-size:1rem; padding:8px 16px; border-radius:4px;
+    text-align:center; width:220px; outline:none; font-family:inherit;
+  }
+
+  .class-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .class-btn {
+    background:#1a1a2e; border:1px solid #2a2a4a; color:#e8e0c8;
+    padding:10px 16px; border-radius:6px; cursor:pointer;
+    font-size:.85rem; transition:all .2s; text-align:center; min-width:85px;
+    font-family:inherit;
+  }
+  .class-btn:hover,.class-btn.selected { border-color:#d4af37; color:#d4af37; background:#1e1e3a; }
+  .class-btn .ci { font-size:1.5rem; display:block; margin-bottom:3px; }
+
+  .big-btn {
+    background:linear-gradient(135deg,#8b0000,#5a0000);
+    border:2px solid #d4af37; color:#d4af37;
+    font-size:1rem; letter-spacing:2px; padding:12px 36px;
+    cursor:pointer; border-radius:6px; transition:all .2s; margin-top:6px;
+    font-family:inherit;
+  }
+  .big-btn:hover { background:linear-gradient(135deg,#b00000,#7a0000); transform:translateY(-2px); }
+  .big-btn:disabled { opacity:.4; cursor:default; transform:none; }
+
+  #game { display:none; flex-direction:column; min-height:100vh; max-width:880px; margin:0 auto; padding:10px; gap:8px; }
+
+  #top-bar {
+    background:#12121e; border:1px solid #2a2a4a; border-radius:8px;
+    padding:10px 14px; display:flex; align-items:center;
+    justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+  #hero-name-display { color:#d4af37; font-size:1rem; font-weight:bold; }
+  #level-display { color:#e8e0c8; font-size:.85rem; }
+
+  .bar-wrap { display:flex; align-items:center; gap:6px; }
+  .bar-label { font-size:.72rem; min-width:26px; color:#8a8070; }
+  .bar-outer { width:110px; height:9px; background:#111; border-radius:5px; overflow:hidden; border:1px solid #333; }
+  .bar-inner { height:100%; border-radius:5px; transition:width .35s; }
+  .bar-text { font-size:.72rem; min-width:58px; color:#8a8070; }
+  .hp-bar { background:linear-gradient(90deg,#8b0000,#e74c3c); }
+  .mp-bar { background:linear-gradient(90deg,#1a5276,#3498db); }
+  .xp-bar { background:linear-gradient(90deg,#9a7d1a,#f39c12); }
+  #gold-display { color:#d4af37; font-size:.9rem; }
+
+  #battle-scene {
+    position:relative; min-height:180px;
+    background:#0d0d1f; border:1px solid #2a2a4a; border-radius:8px;
+    overflow:hidden; display:flex; align-items:center; justify-content:center;
+  }
+  #battle-bg { position:absolute; inset:0; overflow:hidden; }
+  .star { position:absolute; background:#fff; border-radius:50%; animation:twinkle 2s infinite alternate; }
+  @keyframes twinkle { from{opacity:.2} to{opacity:.9} }
+  #battle-fighters {
+    position:relative; z-index:2; display:flex;
+    align-items:flex-end; justify-content:space-between;
+    width:100%; padding:14px 28px; min-height:180px;
+  }
+  .fighter-wrap { display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .fname { font-size:.72rem; color:#d4af37; }
+  .fighter-sprite {
+    font-size:3.2rem; line-height:1;
+    filter:drop-shadow(0 0 6px #d4af3744);
+    transition:transform .1s;
+  }
+  .fighter-sprite.shake { animation:shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .fighter-sprite.atk { animation:atkMove .35s; }
+  @keyframes atkMove { 0%{transform:translateX(0)} 40%{transform:translateX(28px)} 100%{transform:translateX(0)} }
+  .fighter-sprite.eatk { animation:eAtkMove .35s; }
+  @keyframes eAtkMove { 0%{transform:translateX(0)} 40%{transform:translateX(-28px)} 100%{transform:translateX(0)} }
+  .fighter-sprite.dead { filter:grayscale(1) opacity(.25); }
+
+  #battle-flash { position:absolute; inset:0; pointer-events:none; z-index:5; opacity:0; border-radius:8px; }
+  .fl-red { background:rgba(139,0,0,.5); animation:fl .3s; }
+  .fl-blue { background:rgba(52,152,219,.4); animation:fl .3s; }
+  .fl-gold { background:rgba(212,175,55,.3); animation:fl .3s; }
+  @keyframes fl { 0%{opacity:1} 100%{opacity:0} }
+
+  #enemy-hp-box {
+    position:absolute; top:8px; right:12px;
+    background:#0a0a14dd; border:1px solid #2a2a4a;
+    border-radius:5px; padding:5px 10px; z-index:4; min-width:130px;
+  }
+  #enemy-hp-box .etitle { color:#e74c3c; font-size:.72rem; margin-bottom:3px; font-weight:bold; }
+
+  #turn-ind {
+    position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    font-size:.72rem; z-index:4; padding:3px 10px; border-radius:10px;
+    background:#0a0a14dd; border:1px solid #2a2a4a; white-space:nowrap;
+  }
+
+  .dmg-float {
+    position:absolute; font-weight:bold; pointer-events:none;
+    animation:floatUp .8s forwards; z-index:10; font-size:1.1rem;
+  }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-55px)} }
+
+  .particle { position:absolute; pointer-events:none; border-radius:50%; animation:pfly .6s forwards; z-index:8; }
+  @keyframes pfly { 0%{opacity:1;transform:scale(1) translate(0,0)} 100%{opacity:0;transform:scale(.2) translate(var(--tx),var(--ty))} }
+
+  #content { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  @media(max-width:580px){ #content { grid-template-columns:1fr; } }
+
+  .panel {
+    background:#12121e; border:1px solid #2a2a4a; border-radius:8px;
+    padding:12px; display:flex; flex-direction:column; gap:8px;
+  }
+  .ptitle {
+    color:#d4af37; font-size:.78rem; letter-spacing:2px; font-weight:bold;
+    border-bottom:1px solid #2a2a4a; padding-bottom:5px;
+  }
+
+  #battle-log {
+    height:95px; overflow-y:auto; background:#08080f;
+    border:1px solid #2a2a4a; border-radius:5px;
+    padding:7px 9px; font-size:.84rem; display:flex; flex-direction:column; gap:2px;
+  }
+  #battle-log p { line-height:1.45; }
+  #battle-log .ldmg { color:#e74c3c; }
+  #battle-log .lheal { color:#2ecc71; }
+  #battle-log .linfo { color:#8a8070; font-style:italic; }
+  #battle-log .lsys { color:#d4af37; font-weight:bold; font-size:.78rem; }
+  #battle-log .lcrit { color:#ff6b6b; font-weight:bold; }
+
+  #action-area { display:flex; flex-wrap:wrap; gap:7px; }
+  .abtn {
+    background:#1a1a2e; border:1px solid #2a2a4a; color:#e8e0c8;
+    padding:7px 12px; cursor:pointer; border-radius:5px;
+    font-size:.9rem; transition:all .15s; flex:1; min-width:85px;
+    font-family:inherit;
+  }
+  .abtn:hover:not(:disabled) { border-color:#d4af37; color:#d4af37; background:#1e1e3a; }
+  .abtn:disabled { opacity:.3; cursor:default; }
+  .abtn .cost { font-size:.7rem; color:#3498db; display:block; }
+
+  #spells-area { display:flex; flex-wrap:wrap; gap:5px; }
+  .sbtn {
+    background:#0d1a2e; border:1px solid #1a3a5a; color:#6ab0d4;
+    padding:5px 10px; cursor:pointer; border-radius:5px;
+    font-size:.84rem; transition:all .15s; font-family:inherit;
+  }
+  .sbtn:hover:not(:disabled) { border-color:#3498db; color:#fff; }
+  .sbtn:disabled { opacity:.25; cursor:default; }
+
+  .stat-row { display:flex; justify-content:space-between; font-size:.88rem; padding:2px 0; }
+  .sl { color:#8a8070; } .sv { color:#e8e0c8; font-weight:600; }
+
+  #passives-display { display:flex; flex-wrap:wrap; gap:4px; }
+  .ptag {
+    background:#1a1a0a; border:1px solid #9a7d1a; color:#d4af37;
+    font-size:.72rem; padding:2px 7px; border-radius:10px;
+  }
+
+  #zone-wrap { grid-column:1/-1; }
+  #zone-btns { display:flex; gap:7px; flex-wrap:wrap; margin-top:6px; }
+  .zbtn {
+    background:#1a1a2e; border:1px solid #2a2a4a; color:#e8e0c8;
+    padding:8px 14px; cursor:pointer; border-radius:5px;
+    font-size:.78rem; letter-spacing:1px; transition:all .2s; font-family:inherit;
+  }
+  .zbtn:hover:not(:disabled) { border-color:#d4af37; color:#d4af37; }
+  .zbtn:disabled { opacity:.35; cursor:default; }
+  .zbtn.active { border-color:#d4af37; color:#d4af37; background:#1e1e3a; }
+
+  #inv-area { display:flex; flex-wrap:wrap; gap:5px; }
+  .iitem {
+    background:#0d0d1a; border:1px solid #2a2a4a; border-radius:4px;
+    padding:4px 9px; font-size:.82rem; cursor:pointer; transition:all .15s;
+  }
+  .iitem:hover { border-color:#d4af37; color:#d4af37; }
+
+  #shop-area { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto; }
+  .sitem {
+    display:flex; align-items:center; justify-content:space-between;
+    background:#0d0d1a; border:1px solid #2a2a4a; border-radius:5px; padding:6px 10px;
+    gap:6px;
+  }
+  .sinfo { font-size:.84rem; flex:1; }
+  .sinfo small { color:#8a8070; display:block; font-size:.72rem; }
+  .scost { color:#d4af37; font-size:.8rem; white-space:nowrap; }
+  .sbuybtn {
+    background:#1e1a0a; border:1px solid #9a7d1a; color:#d4af37;
+    padding:3px 10px; cursor:pointer; border-radius:4px; font-size:.78rem;
+    transition:all .15s; font-family:inherit; white-space:nowrap;
+  }
+  .sbuybtn:hover:not(:disabled) { background:#2e2a1a; }
+  .sbuybtn:disabled { opacity:.3; cursor:default; }
+
+  #lu-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.88);
+    display:none; align-items:center; justify-content:center; z-index:500;
+  }
+  #lu-box {
+    background:#12121e; border:2px solid #d4af37; border-radius:10px;
+    padding:28px 36px; max-width:460px; width:90%;
+    text-align:center; display:flex; flex-direction:column; gap:12px;
+    box-shadow:0 0 50px #d4af3733;
+  }
+  #lu-box h2 { color:#d4af37; font-size:1.7rem; animation:flicker 2s infinite; }
+  #lu-choices { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .uchoice {
+    background:#1a1a2e; border:1px solid #2a2a4a; color:#e8e0c8;
+    padding:10px 16px; cursor:pointer; border-radius:7px;
+    transition:all .2s; flex:1; min-width:100px; font-family:inherit; font-size:.9rem;
+  }
+  .uchoice:hover { border-color:#d4af37; color:#d4af37; background:#1e1e3a; transform:translateY(-2px); }
+  .uchoice .ui { font-size:1.3rem; display:block; margin-bottom:3px; }
+
+  #modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.92);
+    display:none; align-items:center; justify-content:center; z-index:600;
+  }
+  #modal-box {
+    background:#12121e; border:2px solid #8b0000; border-radius:10px;
+    padding:28px; max-width:380px; width:90%;
+    text-align:center; display:flex; flex-direction:column; gap:12px;
+  }
+  #modal-box.victory { border-color:#d4af37; }
+  #mtitle { font-size:1.8rem; color:#8b0000; font-weight:bold; }
+  #modal-box.victory #mtitle { color:#d4af37; }
+  #mmsg { color:#e8e0c8; font-size:.95rem; line-height:1.5; }
+
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-track { background:#0a0a14; }
+  ::-webkit-scrollbar-thumb { background:#2a2a4a; border-radius:2px; }
+</style>
+</head>
+<body>
+
+<div id="title-screen">
+  <div class="flame-row">
+    <span class="flame">&#x1F525;</span>
+    <span class="flame">&#x2694;&#xFE0F;</span>
+    <span class="flame">&#x1F525;</span>
+  </div>
+  <h1>Chronicles of the Abyss</h1>
+  <p class="subtitle">A realm consumed by darkness. Ancient evils stir in the depths.<br>Only a chosen hero can stand against the tide.</p>
+
+  <div class="field-wrap">
+    <label>ENTER YOUR NAME</label>
+    <input type="text" id="hero-name-input" maxlength="18" placeholder="Hero Name" autocomplete="off">
+  </div>
+
+  <div style="text-align:center">
+    <label style="color:#d4af37;font-size:.82rem;letter-spacing:2px;display:block;margin-bottom:8px">CHOOSE YOUR CLASS</label>
+    <div class="class-row">
+      <button class="class-btn" data-class="warrior" onclick="selectClass(this)"><span class="ci">&#x2694;&#xFE0F;</span>Warrior</button>
+      <button class="class-btn" data-class="mage"    onclick="selectClass(this)"><span class="ci">&#x1F52E;</span>Mage</button>
+      <button class="class-btn" data-class="rogue"   onclick="selectClass(this)"><span class="ci">&#x1F5DD;&#xFE0F;</span>Rogue</button>
+      <button class="class-btn" data-class="paladin" onclick="selectClass(this)"><span class="ci">&#x1F6E1;&#xFE0F;</span>Paladin</button>
+    </div>
+  </div>
+
+  <button class="big-btn" id="start-btn" onclick="startGame()" disabled>&#x2694;&#xFE0F; BEGIN YOUR JOURNEY</button>
+</div>
+
+<div id="game">
+  <div id="top-bar">
+    <div>
+      <div id="hero-name-display">Hero</div>
+      <div id="level-display">Level 1</div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="bar-wrap">
+        <span class="bar-label">HP</span>
+        <div class="bar-outer"><div class="bar-inner hp-bar" id="hero-hp-bar" style="width:100%"></div></div>
+        <span class="bar-text" id="hero-hp-text">100/100</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">MP</span>
+        <div class="bar-outer"><div class="bar-inner mp-bar" id="hero-mp-bar" style="width:100%"></div></div>
+        <span class="bar-text" id="hero-mp-text">50/50</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">XP</span>
+        <div class="bar-outer"><div class="bar-inner xp-bar" id="hero-xp-bar" style="width:0%"></div></div>
+        <span class="bar-text" id="hero-xp-text">0/100</span>
+      </div>
+    </div>
+    <div id="gold-display">Gold: 0</div>
+    <div id="zone-display" style="font-style:italic;color:#8a8070;font-size:.85rem">The Forgotten Plains</div>
+  </div>
+
+  <div id="battle-scene">
+    <div id="battle-bg"></div>
+    <div id="battle-flash"></div>
+    <div id="turn-ind">Your Turn</div>
+    <div id="enemy-hp-box">
+      <div class="etitle" id="enemy-title-name">Enemy</div>
+      <div class="bar-wrap">
+        <div class="bar-outer" style="width:110px"><div class="bar-inner hp-bar" id="enemy-hp-bar" style="width:100%"></div></div>
+        <span class="bar-text" id="enemy-hp-text">?/?</span>
+      </div>
+    </div>
+    <div id="battle-fighters">
+      <div class="fighter-wrap">
+        <div class="fname" id="hero-fname">Hero</div>
+        <div class="fighter-sprite" id="hero-sprite">&#x1F9D9;</div>
+      </div>
+      <div class="fighter-wrap">
+        <div class="fighter-sprite" id="enemy-sprite">&#x1F47E;</div>
+        <div class="fname" id="enemy-fname">Enemy</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="content">
+    <div class="panel" style="grid-column:1/-1">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:190px">
+          <div class="ptitle">ACTIONS</div>
+          <div id="action-area" style="margin-top:7px">
+            <button class="abtn" onclick="doAction('attack')">Attack</button>
+            <button class="abtn" onclick="doAction('heavy')">Heavy Strike<span class="cost">10 MP</span></button>
+            <button class="abtn" onclick="doAction('defend')">Defend</button>
+            <button class="abtn" onclick="doAction('flee')">Flee</button>
+          </div>
+          <div class="ptitle" style="margin-top:9px">SPELLS</div>
+          <div id="spells-area" style="margin-top:5px"></div>
+        </div>
+        <div style="flex:1;min-width:190px">
+          <div class="ptitle">BATTLE LOG</div>
+          <div id="battle-log" style="margin-top:5px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ptitle">CHARACTER</div>
+      <div id="stats-area"></div>
+      <div class="ptitle" style="margin-top:4px">PASSIVES</div>
+      <div id="passives-display"></div>
+    </div>
+
+    <div class="panel">
+      <div class="ptitle">INVENTORY</div>
+      <div id="inv-area"></div>
+      <div class="ptitle" style="margin-top:6px">SHOP</div>
+      <div id="shop-area"></div>
+    </div>
+
+    <div class="panel" id="zone-wrap" style="grid-column:1/-1">
+      <div class="ptitle">WORLD MAP</div>
+      <div id="zone-btns"></div>
+    </div>
+  </div>
+</div>
+
+<div id="lu-overlay">
+  <div id="lu-box">
+    <div style="font-size:2.2rem">&#x2728;</div>
+    <h2>LEVEL UP!</h2>
+    <p id="lu-msg" style="color:#e8e0c8">You have grown stronger! Choose an upgrade:</p>
+    <div id="lu-choices"></div>
+  </div>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div id="mtitle">GAME OVER</div>
+    <div id="mmsg"></div>
+    <button class="big-btn" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<script>
+var CLASSES = {
+  warrior:{ name:'Warrior', hp:130, mp:30,  atk:18, def:10, spd:8,  mAtk:5,  spells:['Battle Cry','Whirlwind'],             passives:['Iron Body'] },
+  mage:   { name:'Mage',    hp:80,  mp:100, atk:8,  def:4,  spd:12, mAtk:22, spells:['Fireball','Frost Nova','Arcane Surge'], passives:['Spell Mastery'] },
+  rogue:  { name:'Rogue',   hp:100, mp:50,  atk:15, def:6,  spd:18, mAtk:8,  spells:['Shadowstrike','Poison Blade','Evasion'],passives:['Quick Reflexes'] },
+  paladin:{ name:'Paladin', hp:120, mp:60,  atk:14, def:12, spd:7,  mAtk:10, spells:['Holy Light','Divine Shield','Smite'],   passives:['Holy Aura'] }
+};
+
+var CLASS_EMOJI = { warrior:'⚔️', mage:'🔮', rogue:'🗝️', paladin:'🛡️' };
+
+var SPELLS = {
+  'Fireball':     { mp:15, type:'damage',  dmgMult:2.5 },
+  'Frost Nova':   { mp:20, type:'debuff',  dmgMult:1.8 },
+  'Arcane Surge': { mp:30, type:'damage',  dmgMult:3.5 },
+  'Shadowstrike': { mp:10, type:'damage',  dmgMult:2.0 },
+  'Poison Blade': { mp:15, type:'dot',     dmgMult:1.2, dotTurns:4 },
+  'Evasion':      { mp:20, type:'buff',    buffType:'evasion' },
+  'Battle Cry':   { mp:10, type:'buff',    buffType:'attack' },
+  'Whirlwind':    { mp:20, type:'damage',  dmgMult:1.8, hits:3 },
+  'Holy Light':   { mp:20, type:'heal',    healMult:0.4 },
+  'Divine Shield':{ mp:25, type:'buff',    buffType:'shield' },
+  'Smite':        { mp:20, type:'damage',  dmgMult:2.2 }
+};
+
+var ZONES = [
+  { id:'plains',  name:'Forgotten Plains', minLv:1,  bgCol:'#0d0d1f',
+    enemies:['Goblin','Skeleton','Dark Slime','Bandit'],
+    boss:    { name:'Goblin King',      hp:200,  atk:18, def:8,  xp:150, gold:80,  isBoss:true },
+    miniboss:{ name:'Cave Troll',       hp:140,  atk:22, def:5,  xp:100, gold:50,  isMiniboss:true },
+    unlocked:true },
+  { id:'forest',  name:'Cursed Forest',   minLv:4,  bgCol:'#0a1a0a',
+    enemies:['Werewolf','Forest Witch','Shadow Sprite','Dire Wolf'],
+    boss:    { name:'Ancient Treant',   hp:380,  atk:28, def:14, xp:280, gold:150, isBoss:true },
+    miniboss:{ name:'Blood Witch',      hp:240,  atk:32, def:8,  xp:180, gold:90,  isMiniboss:true },
+    unlocked:false },
+  { id:'dungeon', name:'Abyssal Dungeon', minLv:8,  bgCol:'#1a0a0a',
+    enemies:['Undead Knight','Bone Mage','Vampire Bat','Demon Imp'],
+    boss:    { name:'Lich Lord',        hp:600,  atk:40, def:18, xp:500, gold:280, isBoss:true },
+    miniboss:{ name:'Death Knight',     hp:380,  atk:45, def:14, xp:300, gold:140, isMiniboss:true },
+    unlocked:false },
+  { id:'volcano', name:'Inferno Peaks',   minLv:13, bgCol:'#2a0a00',
+    enemies:['Fire Elemental','Lava Golem','Hellhound','Pyromaniac'],
+    boss:    { name:'Ifrit of Flame',   hp:900,  atk:55, def:22, xp:750, gold:400, isBoss:true },
+    miniboss:{ name:'Magma Titan',      hp:550,  atk:60, def:16, xp:450, gold:220, isMiniboss:true },
+    unlocked:false },
+  { id:'abyss',   name:'The Abyss',       minLv:18, bgCol:'#00000a',
+    enemies:['Void Wraith','Soul Eater','Chaos Demon','Abyssal Horror'],
+    boss:    { name:'The Void Emperor', hp:1500, atk:75, def:30, xp:1200,gold:700, isBoss:true, finalBoss:true },
+    miniboss:{ name:'Abyssal Colossus', hp:900,  atk:70, def:24, xp:700, gold:380, isMiniboss:true },
+    unlocked:false }
+];
+
+var ETMPL = {
+  'Goblin':        { hp:40,  atk:8,  def:2,  xp:20,  gold:10  },
+  'Skeleton':      { hp:50,  atk:10, def:3,  xp:25,  gold:12  },
+  'Dark Slime':    { hp:35,  atk:6,  def:5,  xp:18,  gold:8   },
+  'Bandit':        { hp:55,  atk:12, def:4,  xp:30,  gold:18  },
+  'Werewolf':      { hp:90,  atk:20, def:7,  xp:55,  gold:28  },
+  'Forest Witch':  { hp:75,  atk:22, def:5,  xp:60,  gold:32  },
+  'Shadow Sprite': { hp:65,  atk:18, def:8,  xp:50,  gold:24  },
+  'Dire Wolf':     { hp:100, atk:24, def:6,  xp:65,  gold:30  },
+  'Undead Knight': { hp:140, atk:30, def:14, xp:90,  gold:45  },
+  'Bone Mage':     { hp:110, atk:35, def:8,  xp:95,  gold:50  },
+  'Vampire Bat':   { hp:90,  atk:28, def:10, xp:80,  gold:40  },
+  'Demon Imp':     { hp:120, atk:32, def:12, xp:100, gold:55  },
+  'Fire Elemental':{ hp:180, atk:42, def:16, xp:130, gold:70  },
+  'Lava Golem':    { hp:220, atk:38, def:22, xp:140, gold:75  },
+  'Hellhound':     { hp:160, atk:44, def:14, xp:125, gold:65  },
+  'Pyromaniac':    { hp:150, atk:48, def:12, xp:135, gold:72  },
+  'Void Wraith':   { hp:250, atk:55, def:20, xp:200, gold:100 },
+  'Soul Eater':    { hp:280, atk:58, def:18, xp:210, gold:105 },
+  'Chaos Demon':   { hp:300, atk:62, def:22, xp:220, gold:110 },
+  'Abyssal Horror':{ hp:320, atk:65, def:25, xp:230, gold:120 }
+};
+
+var SHOP = [
+  { name:'Health Potion',  cost:30,  type:'consumable', effect:'heal',   value:40,  label:'Restore 40 HP' },
+  { name:'Mega Potion',    cost:80,  type:'consumable', effect:'heal',   value:100, label:'Restore 100 HP' },
+  { name:'Ether',          cost:40,  type:'consumable', effect:'mp',     value:30,  label:'Restore 30 MP' },
+  { name:'Elixir',         cost:100, type:'consumable', effect:'both',   value:60,  label:'Restore HP+MP' },
+  { name:'Iron Sword',     cost:80,  type:'equip',      effect:'atk',    value:8,   label:'+8 Attack' },
+  { name:'Steel Blade',    cost:180, type:'equip',      effect:'atk',    value:16,  label:'+16 Attack' },
+  { name:'Void Reaver',    cost:350, type:'equip',      effect:'atk',    value:28,  label:'+28 Attack' },
+  { name:'Leather Armor',  cost:60,  type:'equip',      effect:'def',    value:6,   label:'+6 Defense' },
+  { name:'Chain Mail',     cost:150, type:'equip',      effect:'def',    value:12,  label:'+12 Defense' },
+  { name:'Abyss Plate',    cost:320, type:'equip',      effect:'def',    value:22,  label:'+22 Defense' },
+  { name:"Mage's Tome",    cost:120, type:'equip',      effect:'mAtk',   value:12,  label:'+12 Magic Atk' },
+  { name:'Ancient Codex',  cost:250, type:'equip',      effect:'mAtk',   value:22,  label:'+22 Magic Atk' },
+  { name:'Phoenix Feather',cost:200, type:'consumable', effect:'revive', value:0,   label:'Revive at 50% HP' }
+];
+
+var UPGRADES = [
+  { icon:'HP',  name:'+30 Max HP',         apply:function(h){ h.maxHp+=30; h.hp=Math.min(h.hp+30,h.maxHp); } },
+  { icon:'ATK', name:'+8 Attack',           apply:function(h){ h.atk+=8; } },
+  { icon:'DEF', name:'+5 Defense',          apply:function(h){ h.def+=5; } },
+  { icon:'MP',  name:'+20 Max MP',          apply:function(h){ h.maxMp+=20; h.mp=Math.min(h.mp+20,h.maxMp); } },
+  { icon:'MAG', name:'+8 Magic Atk',        apply:function(h){ h.mAtk+=8; } },
+  { icon:'SPD', name:'+4 Speed',            apply:function(h){ h.spd+=4; } },
+  { icon:'CRT', name:'+10% Crit Chance',    apply:function(h){ h.crit=Math.min(0.8,(h.crit||0.1)+0.1); } },
+  { icon:'REG', name:'MP Regen (Passive)',  apply:function(h){ if(h.passives.indexOf('MP Regen')<0) h.passives.push('MP Regen'); }, once:'MP Regen' },
+  { icon:'THN', name:'Thorns (Passive)',    apply:function(h){ if(h.passives.indexOf('Thorns')<0) h.passives.push('Thorns'); }, once:'Thorns' },
+  { icon:'VMP', name:'Life Steal (Passive)',apply:function(h){ if(h.passives.indexOf('Life Steal')<0) h.passives.push('Life Steal'); }, once:'Life Steal' },
+  { icon:'ALL', name:'+20 HP & MP',         apply:function(h){ h.maxHp+=20; h.maxMp+=20; h.hp=Math.min(h.hp+20,h.maxHp); h.mp=Math.min(h.mp+20,h.maxMp); } }
+];
+
+var hero=null, enemy=null, inBattle=false, playerTurn=true;
+var zone=ZONES[0], bossKilled={};
+
+document.getElementById('hero-name-input').addEventListener('input', checkStart);
+function checkStart(){
+  document.getElementById('start-btn').disabled =
+    !document.getElementById('hero-name-input').value.trim() || !window._cls;
+}
+function selectClass(btn){
+  document.querySelectorAll('.class-btn').forEach(function(b){ b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  window._cls = btn.dataset.class;
+  checkStart();
+}
+
+function startGame(){
+  var name = document.getElementById('hero-name-input').value.trim() || 'Hero';
+  var cls  = CLASSES[window._cls];
+  hero = {
+    name:name, cls:window._cls, className:cls.name,
+    level:1, xp:0, xpNext:100,
+    hp:cls.hp, maxHp:cls.hp, mp:cls.mp, maxMp:cls.mp,
+    atk:cls.atk, def:cls.def, spd:cls.spd, mAtk:cls.mAtk,
+    gold:50, crit:0.1,
+    spells:cls.spells.slice(), passives:cls.passives.slice(),
+    inventory:[{name:'Health Potion',effect:'heal',value:40}],
+    kills:0, shieldHits:0, evasionTurns:0, defending:false,
+    dotDmg:0, dotTurns:0, atkBuff:1, atkBuffTurns:0
+  };
+  document.getElementById('title-screen').style.display='none';
+  document.getElementById('game').style.display='flex';
+  buildStars();
+  buildZones();
+  buildShop();
+  document.getElementById('hero-sprite').textContent = CLASS_EMOJI[window._cls] || '?';
+  document.getElementById('hero-fname').textContent = name;
+  updateUI();
+  addLog('lsys','Welcome, '+name+' the '+cls.name+'! Your journey begins...');
+  addLog('linfo','Defeat enemies, earn XP and gold, level up. Bosses appear every 4-7 kills!');
+  startBattle('regular');
+}
+
+function buildStars(){
+  var bg=document.getElementById('battle-bg');
+  for(var i=0;i<28;i++){
+    var s=document.createElement('div'); s.className='star';
+    var z=Math.random()*2+1;
+    s.style.cssText='width:'+z+'px;height:'+z+'px;left:'+Math.random()*100+'%;top:'+Math.random()*65+'%;animation-delay:'+Math.random()*2+'s;animation-duration:'+(1.5+Math.random()*2)+'s';
+    bg.appendChild(s);
+  }
+}
+
+function buildZones(){
+  var w=document.getElementById('zone-btns'); w.innerHTML='';
+  ZONES.forEach(function(z){
+    var b=document.createElement('button');
+    b.className='zbtn'+(z.id===zone.id?' active':'');
+    b.textContent=(z.unlocked?'':'[Locked] ')+z.name+' (Lv'+z.minLv+'+)';
+    b.disabled=!z.unlocked||inBattle;
+    b.onclick=(function(zz){ return function(){ travelTo(zz); }; })(z);
+    w.appendChild(b);
+  });
+}
+
+function travelTo(z){
+  if(!z.unlocked||inBattle) return;
+  if(hero.level<z.minLv){ addLog('linfo','Need level '+z.minLv+' for '+z.name+'.'); return; }
+  zone=z;
+  document.getElementById('zone-display').textContent=z.name;
+  document.getElementById('battle-bg').style.background='linear-gradient(180deg,'+z.bgCol+' 0%,#080808 100%)';
+  buildZones();
+  addLog('lsys','You travel to '+z.name+'...');
+  setTimeout(function(){ startBattle('regular'); },500);
+}
+
+function checkUnlocks(){
+  ZONES.forEach(function(z){
+    if(!z.unlocked && hero.level>=z.minLv){ z.unlocked=true; addLog('lsys','NEW ZONE UNLOCKED: '+z.name+'!'); }
+  });
+}
+
+function startBattle(type){
+  inBattle=true; playerTurn=true; hero.defending=false;
+  buildZones();
+  var eData;
+  if(type==='boss'){ eData=JSON.parse(JSON.stringify(zone.boss)); }
+  else if(type==='miniboss'){ eData=JSON.parse(JSON.stringify(zone.miniboss)); }
+  else {
+    var pool=zone.enemies;
+    var eName=pool[Math.floor(Math.random()*pool.length)];
+    var t=ETMPL[eName];
+    var sc=1+(hero.level-1)*0.15;
+    eData={ name:eName, hp:Math.round(t.hp*sc), atk:Math.round(t.atk*sc), def:Math.round(t.def*sc), xp:t.xp, gold:Math.round(t.gold*sc) };
+  }
+  enemy=JSON.parse(JSON.stringify(eData));
+  enemy.maxHp=enemy.hp; enemy.dotDmg=0; enemy.dotTurns=0; enemy.frozen=false;
+  document.getElementById('enemy-sprite').textContent='???';
+  document.getElementById('enemy-sprite').className='fighter-sprite';
+  document.getElementById('enemy-fname').textContent=enemy.name;
+  document.getElementById('enemy-title-name').textContent=enemy.name;
+  updateEHP();
+  var tag=enemy.isBoss?'[BOSS]':enemy.isMiniboss?'[MINI-BOSS]':'[Enemy]';
+  addLog('lsys',enemy.name+' appears! '+tag);
+  setTurn(true);
+}
+
+function setTurn(isPlayer){
+  playerTurn=isPlayer;
+  document.getElementById('turn-ind').textContent=isPlayer?'>> Your Turn <<':'[ Enemy Turn ]';
+  var btns=document.querySelectorAll('.abtn,.sbtn,.iitem');
+  for(var i=0;i<btns.length;i++) btns[i].disabled=!isPlayer;
+}
+
+function doAction(type){
+  if(!playerTurn||!inBattle) return;
+  hero.defending=false;
+  if(type==='attack'){ heroAtk(hero.atk,'Attack'); }
+  else if(type==='heavy'){
+    if(hero.mp<10){ addLog('linfo','Not enough MP!'); return; }
+    hero.mp-=10; heroAtk(hero.atk*1.8,'Heavy Strike');
+  } else if(type==='defend'){
+    hero.defending=true; flash('fl-blue');
+    addLog('linfo',hero.name+' braces! (Damage halved this turn)');
+    endHeroTurn();
+  } else if(type==='flee'){
+    var ch=hero.spd/(hero.spd+(enemy.spd||10));
+    if(Math.random()<ch){ addLog('lsys','You fled!'); endBattle(false,true); }
+    else { addLog('linfo','Failed to flee!'); endHeroTurn(); }
+  }
+}
+
+function castSpell(name){
+  if(!playerTurn||!inBattle) return;
+  var sp=SPELLS[name]; if(!sp) return;
+  if(hero.mp<sp.mp){ addLog('linfo','Need '+sp.mp+' MP!'); return; }
+  hero.mp-=sp.mp; hero.defending=false;
+
+  if(sp.type==='damage'){
+    var pw=(hero.mAtk+hero.atk*0.3)*sp.dmgMult;
+    if(sp.hits&&sp.hits>1){
+      for(var i=0;i<sp.hits;i++){
+        (function(idx,last){ setTimeout(function(){ heroAtk(pw/sp.hits,name,last); },idx*240); })(i,i===sp.hits-1);
+      }
+      return;
+    }
+    heroAtk(pw,name);
+  } else if(sp.type==='heal'){
+    var amt=Math.round(hero.maxHp*sp.healMult);
+    hero.hp=Math.min(hero.maxHp,hero.hp+amt);
+    flash('fl-gold'); particles('hero-sprite','#2ecc40');
+    addLog('lheal',name+'! Recovered '+amt+' HP.');
+    updateUI(); endHeroTurn();
+  } else if(sp.type==='buff'){
+    applyBuff(sp.buffType,name); endHeroTurn();
+  } else if(sp.type==='debuff'){
+    heroAtk((hero.mAtk+hero.atk*0.3)*sp.dmgMult,name,false);
+    enemy.frozen=true;
+    addLog('linfo',enemy.name+' is frozen and loses next turn!');
+    endHeroTurn();
+  } else if(sp.type==='dot'){
+    heroAtk((hero.mAtk+hero.atk*0.3)*sp.dmgMult,name,false);
+    enemy.dotDmg=Math.round(enemy.atk*0.35+4);
+    enemy.dotTurns=sp.dotTurns||3;
+    addLog('linfo',enemy.name+' is poisoned! ('+enemy.dotDmg+' dmg/turn)');
+    endHeroTurn();
+  }
+}
+
+function heroAtk(base,label,doEnd){
+  if(doEnd===undefined) doEnd=true;
+  var crit=Math.random()<(hero.crit||0.1);
+  var dmg=Math.max(1,Math.round(base*(crit?2:1)-(enemy.def*0.5)));
+  if(hero.atkBuffTurns>0) dmg=Math.round(dmg*hero.atkBuff);
+
+  var hs=document.getElementById('hero-sprite');
+  var es=document.getElementById('enemy-sprite');
+  hs.className='fighter-sprite atk';
+  setTimeout(function(){
+    hs.className='fighter-sprite';
+    es.classList.add('shake');
+    setTimeout(function(){ es.classList.remove('shake'); },300);
+  },180);
+  flash('fl-red'); particles('enemy-sprite','#e74c3c');
+  enemy.hp=Math.max(0,enemy.hp-dmg);
+  if(crit) addLog('lcrit','CRITICAL! '+label+' deals '+dmg+' damage!');
+  else     addLog('ldmg',hero.name+' uses '+label+' - '+dmg+' damage to '+enemy.name+'.');
+  floatDmg(dmg,'enemy-sprite',crit?'#ff4444':'#e74c3c');
+  updateEHP();
+
+  if(hero.passives.indexOf('Life Steal')>=0){
+    var s=Math.round(dmg*0.15);
+    hero.hp=Math.min(hero.maxHp,hero.hp+s);
+    addLog('lheal','Life Steal: +'+s+' HP');
+  }
+  if(enemy.hp<=0){ endBattle(true); return; }
+  if(doEnd) endHeroTurn();
+}
+
+function applyBuff(type,name){
+  if(type==='attack'){ hero.atkBuff=1.5; hero.atkBuffTurns=3; addLog('linfo',name+'! ATK +50% for 3 turns.'); }
+  else if(type==='evasion'){ hero.evasionTurns=2; addLog('linfo',name+'! Evasion for 2 turns.'); }
+  else if(type==='shield'){ hero.shieldHits=3; addLog('linfo','Divine Shield! Next 3 hits absorbed.'); }
+  flash('fl-gold'); particles('hero-sprite','#d4af37'); updateUI();
+}
+
+function endHeroTurn(){
+  if(hero.atkBuffTurns>0){ hero.atkBuffTurns--; if(hero.atkBuffTurns===0) hero.atkBuff=1; }
+  if(hero.passives.indexOf('MP Regen')>=0) hero.mp=Math.min(hero.maxMp,hero.mp+5);
+  updateUI(); setTurn(false); setTimeout(enemyTurn,900);
+}
+
+function enemyTurn(){
+  if(!inBattle) return;
+
+  if(enemy.dotTurns>0){
+    enemy.hp=Math.max(0,enemy.hp-enemy.dotDmg);
+    addLog('ldmg','Poison: '+enemy.dotDmg+' to '+enemy.name+'. ('+(enemy.dotTurns-1)+' turns left)');
+    enemy.dotTurns--;
+    updateEHP();
+    if(enemy.hp<=0){ endBattle(true); return; }
+  }
+  if(enemy.frozen){ enemy.frozen=false; addLog('linfo',enemy.name+' is frozen and cannot act!'); setTurn(true); return; }
+
+  var es=document.getElementById('enemy-sprite');
+  es.className='fighter-sprite eatk';
+  setTimeout(function(){ es.className='fighter-sprite'; },380);
+
+  var roll=Math.random();
+  var edm;
+  if(roll<0.15&&(enemy.isBoss||enemy.isMiniboss)){
+    edm=Math.max(1,Math.round(enemy.atk*1.8-hero.def*0.3));
+    addLog('lcrit',enemy.name+' SPECIAL ATTACK - '+edm+' damage!');
+  } else if(roll<0.1){
+    edm=0; addLog('linfo',enemy.name+' is gathering power...');
+  } else {
+    edm=Math.max(1,Math.round(enemy.atk-hero.def*0.5));
+    addLog('ldmg',enemy.name+' attacks - '+edm+' damage.');
+  }
+
+  if(edm>0){
+    if(hero.evasionTurns>0&&Math.random()<0.5){
+      hero.evasionTurns--;
+      addLog('linfo',hero.name+' evades the attack!');
+      particles('hero-sprite','#2ecc40');
+    } else if(hero.shieldHits>0){
+      hero.shieldHits--;
+      addLog('linfo','Shield absorbs hit! ('+hero.shieldHits+' left)');
+    } else {
+      var actual=hero.defending?Math.round(edm*0.5):edm;
+      hero.hp=Math.max(0,hero.hp-actual);
+      var hs=document.getElementById('hero-sprite');
+      hs.classList.add('shake'); setTimeout(function(){ hs.classList.remove('shake'); },300);
+      flash('fl-red'); particles('hero-sprite','#e74c3c');
+      floatDmg(actual,'hero-sprite','#ff6b6b');
+      if(hero.passives.indexOf('Thorns')>=0){
+        var th=Math.round(actual*0.2);
+        enemy.hp=Math.max(0,enemy.hp-th);
+        addLog('ldmg','Thorns reflect '+th+' damage!');
+        updateEHP();
+      }
+    }
+  }
+  updateUI();
+  if(hero.hp<=0){ endBattle(false); return; }
+  if(enemy.hp<=0){ endBattle(true); return; }
+  setTurn(true);
+}
+
+function endBattle(won,fled){
+  inBattle=false;
+  if(fled){ buildZones(); return; }
+
+  if(!won){
+    var rv=null;
+    for(var i=0;i<hero.inventory.length;i++){ if(hero.inventory[i].effect==='revive'){ rv=i; break; } }
+    if(rv!==null){
+      hero.inventory.splice(rv,1);
+      hero.hp=Math.round(hero.maxHp*0.5);
+      addLog('lsys','Phoenix Feather! You rise from the ashes!');
+      inBattle=true; updateUI(); setTurn(true); buildInv(); return;
+    }
+    document.getElementById('hero-sprite').classList.add('dead');
+    document.getElementById('enemy-sprite').classList.add('dead');
+    showModal(false,hero.name+' fell in battle. Level '+hero.level+', '+hero.kills+' kills.');
+    return;
+  }
+
+  document.getElementById('enemy-sprite').classList.add('dead');
+  hero.kills++; flash('fl-gold');
+  hero.xp+=enemy.xp; hero.gold+=enemy.gold+Math.floor(Math.random()*10);
+  addLog('lsys','Victory! +'+enemy.xp+' XP, +'+enemy.gold+' gold');
+
+  if(enemy.isBoss||enemy.isMiniboss){
+    bossKilled[zone.id+'_'+(enemy.isBoss?'b':'m')]=true;
+    if(enemy.finalBoss){ showModal(true,'THE VOID EMPEROR IS DEFEATED! The Abyss is sealed! You are a legend!'); return; }
+  }
+
+  while(hero.xp>=hero.xpNext){
+    hero.xp-=hero.xpNext; hero.level++;
+    hero.xpNext=Math.round(hero.xpNext*1.5);
+    triggerLevelUp(); return;
+  }
+  afterBattle();
+}
+
+function afterBattle(){
+  updateUI(); buildZones(); checkUnlocks(); buildShop();
+  setTimeout(function(){
+    var bk=zone.id+'_b', mk=zone.id+'_m';
+    var next='regular';
+    if(hero.kills%7===0&&!bossKilled[bk]) next='boss';
+    else if(hero.kills%4===0&&!bossKilled[mk]) next='miniboss';
+    if(next!=='regular') addLog('lsys',next==='boss'?'THE BOSS APPROACHES!':'A MINI-BOSS appears!');
+    startBattle(next);
+  },1200);
+}
+
+function triggerLevelUp(){
+  addLog('lsys','LEVEL UP! Now Level '+hero.level+'!');
+  document.getElementById('lu-msg').textContent=hero.name+' reached Level '+hero.level+'! Choose an upgrade:';
+  var pool=UPGRADES.filter(function(u){ return !u.once||hero.passives.indexOf(u.once)<0; });
+  var picks=shuffle(pool).slice(0,3);
+  var w=document.getElementById('lu-choices'); w.innerHTML='';
+  picks.forEach(function(u){
+    var b=document.createElement('button'); b.className='uchoice';
+    b.innerHTML='<span class="ui">['+u.icon+']</span>'+u.name;
+    b.onclick=(function(uu){ return function(){
+      uu.apply(hero);
+      document.getElementById('lu-overlay').style.display='none';
+      afterBattle();
+    }; })(u);
+    w.appendChild(b);
+  });
+  document.getElementById('lu-overlay').style.display='flex';
+}
+
+function buildInv(){
+  var a=document.getElementById('inv-area'); a.innerHTML='';
+  if(!hero.inventory.length){ a.innerHTML='<span style="color:#8a8070;font-size:.8rem">Empty</span>'; return; }
+  hero.inventory.forEach(function(item,i){
+    var d=document.createElement('div'); d.className='iitem';
+    d.textContent=item.name;
+    d.onclick=(function(idx){ return function(){ useItem(idx); }; })(i);
+    a.appendChild(d);
+  });
+}
+
+function useItem(i){
+  if(!inBattle||!playerTurn) return;
+  var it=hero.inventory[i]; if(!it) return;
+  if(it.effect==='heal'){ hero.hp=Math.min(hero.maxHp,hero.hp+it.value); addLog('lheal',it.name+': +'+it.value+' HP'); }
+  else if(it.effect==='mp'){ hero.mp=Math.min(hero.maxMp,hero.mp+it.value); addLog('lheal',it.name+': +'+it.value+' MP'); }
+  else if(it.effect==='both'){ hero.hp=Math.min(hero.maxHp,hero.hp+it.value); hero.mp=Math.min(hero.maxMp,hero.mp+Math.round(it.value*0.5)); addLog('lheal',it.name+'!'); }
+  hero.inventory.splice(i,1); updateUI(); endHeroTurn();
+}
+
+function buildShop(){
+  var a=document.getElementById('shop-area'); a.innerHTML='';
+  SHOP.forEach(function(item){
+    var d=document.createElement('div'); d.className='sitem';
+    var canAfford=hero&&hero.gold>=item.cost;
+    d.innerHTML='<div class="sinfo">'+item.name+'<small>'+item.label+'</small></div>'
+      +'<span class="scost">'+item.cost+'g</span>'
+      +'<button class="sbuybtn" '+(canAfford?'':'disabled')
+      +' onclick="buyItem(\''+item.name+'\')">Buy</button>';
+    a.appendChild(d);
+  });
+}
+
+function buyItem(name){
+  var it=null;
+  for(var i=0;i<SHOP.length;i++){ if(SHOP[i].name===name){ it=SHOP[i]; break; } }
+  if(!it||hero.gold<it.cost) return;
+  hero.gold-=it.cost;
+  if(it.type==='consumable'){ hero.inventory.push({name:it.name,effect:it.effect,value:it.value}); addLog('linfo','Bought: '+it.name); }
+  else { hero[it.effect]+=it.value; addLog('linfo','Equipped: '+it.name+' ('+it.label+')'); }
+  updateUI(); buildShop();
+}
+
+function updateUI(){
+  pct('hero-hp-bar',hero.hp,hero.maxHp);
+  pct('hero-mp-bar',hero.mp,hero.maxMp);
+  pct('hero-xp-bar',hero.xp,hero.xpNext);
+  setText('hero-hp-text',hero.hp+'/'+hero.maxHp);
+  setText('hero-mp-text',Math.floor(hero.mp)+'/'+hero.maxMp);
+  setText('hero-xp-text',hero.xp+'/'+hero.xpNext);
+  setText('hero-name-display',hero.name);
+  setText('level-display','Level '+hero.level+' '+hero.className);
+  setText('gold-display','Gold: '+hero.gold);
+
+  var sa=document.getElementById('stats-area');
+  sa.innerHTML=row('Attack',hero.atk)+row('Defense',hero.def)+row('Magic Atk',hero.mAtk)
+    +row('Speed',hero.spd)+row('Crit',Math.round((hero.crit||0.1)*100)+'%')+row('Kills',hero.kills)
+    +(hero.atkBuffTurns>0?row('ATK Buff',hero.atkBuffTurns+'T'):'')
+    +(hero.shieldHits>0?row('Shield',hero.shieldHits+' hits'):'')
+    +(hero.evasionTurns>0?row('Evasion',hero.evasionTurns+'T'):'');
+
+  var pd=document.getElementById('passives-display');
+  if(hero.passives.length){
+    pd.innerHTML='';
+    hero.passives.forEach(function(p){ var s=document.createElement('span'); s.className='ptag'; s.textContent=p; pd.appendChild(s); });
+  } else {
+    pd.innerHTML='<span style="color:#8a8070;font-size:.78rem">None yet</span>';
+  }
+
+  var spa=document.getElementById('spells-area'); spa.innerHTML='';
+  hero.spells.forEach(function(name){
+    var sp=SPELLS[name]; if(!sp) return;
+    var b=document.createElement('button'); b.className='sbtn';
+    b.textContent=name+' ('+sp.mp+'MP)';
+    b.disabled=!playerTurn||!inBattle||hero.mp<sp.mp;
+    b.onclick=(function(n){ return function(){ castSpell(n); }; })(name);
+    spa.appendChild(b);
+  });
+  buildInv(); buildShop();
+}
+
+function row(l,v){ return '<div class="stat-row"><span class="sl">'+l+'</span><span class="sv">'+v+'</span></div>'; }
+function setText(id,v){ var e=document.getElementById(id); if(e) e.textContent=v; }
+function pct(id,v,max){ var e=document.getElementById(id); if(e) e.style.width=Math.max(0,Math.min(100,(v/max)*100))+'%'; }
+function updateEHP(){ if(!enemy) return; pct('enemy-hp-bar',enemy.hp,enemy.maxHp); setText('enemy-hp-text',enemy.hp+'/'+enemy.maxHp); }
+
+function flash(cls){
+  var f=document.getElementById('battle-flash'); f.className=cls;
+  setTimeout(function(){ f.className=''; },400);
+}
+
+function particles(id,color){
+  var el=document.getElementById(id); if(!el) return;
+  var r=el.getBoundingClientRect(), br=document.getElementById('battle-scene').getBoundingClientRect();
+  var cx=r.left-br.left+r.width/2, cy=r.top-br.top+r.height/2;
+  for(var i=0;i<7;i++){
+    var p=document.createElement('div'); p.className='particle';
+    var a=(i/7)*Math.PI*2, d=28+Math.random()*28;
+    p.style.cssText='left:'+cx+'px;top:'+cy+'px;width:5px;height:5px;background:'+color+';--tx:'+(Math.cos(a)*d)+'px;--ty:'+(Math.sin(a)*d)+'px';
+    document.getElementById('battle-scene').appendChild(p);
+    setTimeout(function(pp){ return function(){ if(pp.parentNode) pp.parentNode.removeChild(pp); }; }(p),680);
+  }
+}
+
+function floatDmg(dmg,id,color){
+  var el=document.getElementById(id); if(!el) return;
+  var r=el.getBoundingClientRect(), br=document.getElementById('battle-scene').getBoundingClientRect();
+  var f=document.createElement('div'); f.className='dmg-float';
+  f.textContent='-'+dmg;
+  f.style.cssText='left:'+(r.left-br.left+r.width/2)+'px;top:'+(r.top-br.top)+'px;color:'+color;
+  document.getElementById('battle-scene').appendChild(f);
+  setTimeout(function(ff){ return function(){ if(ff.parentNode) ff.parentNode.removeChild(ff); }; }(f),880);
+}
+
+function addLog(cls,msg){
+  var bl=document.getElementById('battle-log');
+  var p=document.createElement('p'); p.className=cls; p.textContent=msg;
+  bl.appendChild(p); bl.scrollTop=bl.scrollHeight;
+  while(bl.children.length>60) bl.removeChild(bl.firstChild);
+}
+
+function showModal(victory,msg){
+  document.getElementById('modal-box').className=victory?'victory':'';
+  setText('mtitle',victory?'VICTORY!':'GAME OVER');
+  setText('mmsg',msg);
+  document.getElementById('modal-overlay').style.display='flex';
+}
+
+function shuffle(a){
+  var b=a.slice();
+  for(var i=b.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var tmp=b[i]; b[i]=b[j]; b[j]=tmp;
+  }
+  return b;
+}
+</script>
+</body>
+</html>
